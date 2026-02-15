@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Content Brain - @toms_dome Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+  :root {
+    --bg: #06070a;
+    --card: #0d1117;
+    --card-border: #1e293b;
+    --text: #c9d1d9;
+    --text-dim: #6b7280;
+    --text-muted: #484f58;
+    --white: #fff;
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.15);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.15);
+    --yellow: #facc15;
+    --yellow-dim: rgba(250,204,21,0.15);
+    --blue: #58a6ff;
+    --purple: #d2a8ff;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', -apple-system, sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* ---- LAYOUT ---- */
+  .dash {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 48px 32px 96px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .span-2 { grid-column: span 2; }
+
+  /* ---- HEADER ---- */
+  .header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 48px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--card-border);
+  }
+
+  .header-left {}
+
+  .header-tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--green);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .header h1 {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--white);
+    letter-spacing: -1px;
+  }
+
+  .header h1 span { color: var(--green); }
+
+  .header-right {
+    text-align: right;
+  }
+
+  .header-handle {
+    font-family: var(--mono);
+    font-size: 16px;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  .header-updated {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* ---- CARDS ---- */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 28px;
+    position: relative;
+  }
+
+  .card-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 20px;
+  }
+
+  /* ---- KPI CARDS ---- */
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 24px 28px;
+  }
+
+  .kpi-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .kpi-value {
+    font-size: 42px;
+    font-weight: 900;
+    color: var(--white);
+    line-height: 1;
+    letter-spacing: -1px;
+    margin-bottom: 6px;
+  }
+
+  .kpi-value.green { color: var(--green); }
+  .kpi-value.red { color: var(--red); }
+
+  .kpi-sub {
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+
+  .kpi-sub .up { color: var(--green); font-weight: 600; }
+  .kpi-sub .down { color: var(--red); font-weight: 600; }
+
+  /* ---- SECTION ---- */
+  .section {
+    margin-top: 32px;
+  }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--green);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* ---- CHART CONTAINER ---- */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  .chart-wrap canvas {
+    width: 100% !important;
+  }
+
+  /* ---- TOP POSTS TABLE ---- */
+  .post-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .post-table th {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 8px 12px 12px;
+    border-bottom: 1px solid var(--card-border);
+  }
+
+  .post-table td {
+    font-size: 14px;
+    padding: 14px 12px;
+    border-bottom: 1px solid rgba(30,41,59,0.5);
+    color: var(--text);
+    vertical-align: middle;
+  }
+
+  .post-table tr:last-child td { border-bottom: none; }
+
+  .post-table .rank {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--green);
+    width: 32px;
+  }
+
+  .post-table .views-cell {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--white);
+    text-align: right;
+  }
+
+  .post-table .eng-cell {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+    text-align: right;
+  }
+
+  .post-table .tag-cell {
+    text-align: right;
+  }
+
+  .hook-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+
+  .hook-tag.s { color: var(--green); background: var(--green-dim); }
+  .hook-tag.a { color: var(--yellow); background: var(--yellow-dim); }
+  .hook-tag.b { color: var(--blue); background: rgba(88,166,255,0.12); }
+  .hook-tag.f { color: var(--red); background: var(--red-dim); }
+
+  /* ---- KILL LIST ---- */
+  .kill-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(30,41,59,0.4);
+  }
+
+  .kill-item:last-child { border-bottom: none; }
+
+  .kill-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .kill-x {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--red);
+    font-weight: 700;
+    opacity: 0.7;
+  }
+
+  .kill-text {
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  .kill-views {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--red);
+    font-weight: 600;
+    opacity: 0.8;
+  }
+
+  /* ---- RULES ---- */
+  .rule-item {
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(30,41,59,0.4);
+  }
+
+  .rule-item:last-child { border-bottom: none; }
+
+  .rule-num {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--green);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .rule-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 4px;
+  }
+
+  .rule-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .rule-desc strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* ---- FOOTER ---- */
+  .footer {
+    margin-top: 64px;
+    padding-top: 32px;
+    border-top: 1px solid var(--card-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .footer-left {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .footer-right {
+    font-family: var(--mono);
+    font-size: 15px;
+    color: #555;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="dash">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-tag">content analytics</div>
+      <h1>The <span>$0</span> Content Brain</h1>
+    </div>
+    <div class="header-right">
+      <div class="header-handle">@toms_dome</div>
+      <div class="header-updated">last updated: 14 feb 2026</div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="grid-4">
+    <div class="kpi">
+      <div class="kpi-label">total posts (X)</div>
+      <div class="kpi-value">38</div>
+      <div class="kpi-sub">feb 4-14, 2026</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">avg views / post</div>
+      <div class="kpi-value green">180</div>
+      <div class="kpi-sub">9% reach on 2,026 followers</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">best post</div>
+      <div class="kpi-value">861</div>
+      <div class="kpi-sub">my COO is a markdown file</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">bookmark rate</div>
+      <div class="kpi-value green">3.6%</div>
+      <div class="kpi-sub">articles <span class="up">2.4x</span> vs singles</div>
+    </div>
+  </div>
+
+  <!-- VIEWS TIMELINE + HOOK PERFORMANCE -->
+  <div class="section">
+    <div class="section-title">performance</div>
+    <div class="grid-2">
+      <div class="card span-2">
+        <div class="card-label">views by post</div>
+        <div class="chart-wrap" style="height: 320px;">
+          <canvas id="viewsChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOOK TIERS + FORMAT PERFORMANCE -->
+  <div class="section">
+    <div class="section-title">what works</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-label">hook type performance</div>
+        <div class="chart-wrap" style="height: 300px;">
+          <canvas id="hookChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">format performance</div>
+        <div class="chart-wrap" style="height: 300px;">
+          <canvas id="formatChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP 5 + PILLAR BALANCE -->
+  <div class="section">
+    <div class="section-title">details</div>
+    <div class="grid-3">
+      <div class="card span-2">
+        <div class="card-label">top posts</div>
+        <table class="post-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>post</th>
+              <th>hook</th>
+              <th style="text-align:right">eng.</th>
+              <th style="text-align:right">views</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="rank">1</td>
+              <td>my COO is a markdown file</td>
+              <td class="tag-cell"><span class="hook-tag s">S REACTION</span></td>
+              <td class="eng-cell">6L 5B</td>
+              <td class="views-cell">861</td>
+            </tr>
+            <tr>
+              <td class="rank">2</td>
+              <td>personal brand agencies vs AI</td>
+              <td class="tag-cell"><span class="hook-tag a">A CONTRARIAN</span></td>
+              <td class="eng-cell">3L 5B</td>
+              <td class="views-cell">445</td>
+            </tr>
+            <tr>
+              <td class="rank">3</td>
+              <td>ChatGPT vs Claude vs Gemini vs Grok</td>
+              <td class="tag-cell"><span class="hook-tag a">A BIG NUM</span></td>
+              <td class="eng-cell">3L 2B</td>
+              <td class="views-cell">424</td>
+            </tr>
+            <tr>
+              <td class="rank">4</td>
+              <td>16 AI agents wrote a C compiler</td>
+              <td class="tag-cell"><span class="hook-tag s">S COST $20K</span></td>
+              <td class="eng-cell">10L 1B</td>
+              <td class="views-cell">346</td>
+            </tr>
+            <tr>
+              <td class="rank">5</td>
+              <td>companies spend $50k on Jira, Asana</td>
+              <td class="tag-cell"><span class="hook-tag s">S COST $50K</span></td>
+              <td class="eng-cell">3L 0B</td>
+              <td class="views-cell">315</td>
+            </tr>
+            <tr>
+              <td class="rank">6</td>
+              <td>$250/month full-time AI employee</td>
+              <td class="tag-cell"><span class="hook-tag s">S COST $250</span></td>
+              <td class="eng-cell">7L 1B</td>
+              <td class="views-cell">280</td>
+            </tr>
+            <tr>
+              <td class="rank">7</td>
+              <td>AI Context System (article)</td>
+              <td class="tag-cell"><span class="hook-tag a">A PERSONAL</span></td>
+              <td class="eng-cell">8L 9B</td>
+              <td class="views-cell">247</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-label">content pillars</div>
+        <div class="chart-wrap" style="height: 260px;">
+          <canvas id="pillarChart"></canvas>
+        </div>
+        <div style="margin-top:16px; font-size:12px; color:var(--text-muted); font-family:var(--mono); line-height:1.8;">
+          target: AI 50% / BIP 20% / BTS 15% / Vuln 10% / Fun 5%
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KILL LIST + COMPOUND RULES -->
+  <div class="section">
+    <div class="section-title">compound rules</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-label">kill list - never post</div>
+        <div class="kill-item">
+          <div class="kill-left"><span class="kill-x">x</span><span class="kill-text">meta stats about posting</span></div>
+          <div class="kill-views">54v avg</div>
+        </div>
+        <div class="kill-item">
+          <div class="kill-left"><span class="kill-x">x</span><span class="kill-text">generic AI news list (no angle)</span></div>
+          <div class="kill-views">104v avg</div>
+        </div>
+        <div class="kill-item">
+          <div class="kill-left"><span class="kill-x">x</span><span class="kill-text">pure observation, no opinion</span></div>
+          <div class="kill-views">72v avg</div>
+        </div>
+        <div class="kill-item">
+          <div class="kill-left"><span class="kill-x">x</span><span class="kill-text">threads > 4 parts</span></div>
+          <div class="kill-views">88% drop</div>
+        </div>
+        <div class="kill-item">
+          <div class="kill-left"><span class="kill-x">x</span><span class="kill-text">wrong audience content (trading)</span></div>
+          <div class="kill-views">32v avg</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">patterns found (week 1-3)</div>
+        <div class="rule-item">
+          <div class="rule-num">#1</div>
+          <div class="rule-title">SAME TOPIC, DIFFERENT HOOK = 2x</div>
+          <div class="rule-desc">"AI co-founder" (<strong>148v</strong>) vs "$250/mo employee" (<strong>280v</strong>). hook > content. always.</div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-num">#2</div>
+          <div class="rule-title">COST REVEAL ($) = SIGNATURE HOOK</div>
+          <div class="rule-desc">every post with $ in hook: <strong>280-346v avg</strong>. 2x better than non-$ hooks.</div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-num">#3</div>
+          <div class="rule-title">OPINION > OBSERVATION</div>
+          <div class="rule-desc">with opinion (<strong>136v</strong>) vs pure observation (<strong>72v</strong>). always add YOUR take.</div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-num">#4</div>
+          <div class="rule-title">THREAD BODIES DIE</div>
+          <div class="rule-desc">hook: <strong>861v</strong>. body parts: <strong>51-102v</strong>. that's 88% drop. cap at 4 parts.</div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-num">#5</div>
+          <div class="rule-title">IDENTITY = DEEP ENGAGEMENT</div>
+          <div class="rule-desc">"people assume I'm technical" = <strong>6.8% like rate</strong>. low reach, high resonance.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-left">powered by 4 markdown files + 1 python script</div>
+    <div class="footer-right">@toms_dome</div>
+  </div>
+
+</div>
+
+<script>
+// ====== CHART CONFIG ======
+Chart.defaults.color = '#484f58';
+Chart.defaults.borderColor = 'rgba(30,41,59,0.5)';
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.font.size = 11;
+
+// ====== DATA ======
+const posts = [
+  { date: '04.02', topic: 'Before/After AI', views: 135, likes: 2, comments: 0, bookmarks: 0, hook: 'generic' },
+  { date: '04.02', topic: 'ChatGPT vs all', views: 424, likes: 3, comments: 0, bookmarks: 2, hook: 'big_num' },
+  { date: '05.02', topic: 'Morning routine', views: 174, likes: 2, comments: 0, bookmarks: 2, hook: 'personal' },
+  { date: '05.02', topic: 'Bookmark graveyard', views: 114, likes: 2, comments: 0, bookmarks: 0, hook: 'relatable' },
+  { date: '06.02', topic: 'AI War Anthropic', views: 182, likes: 5, comments: 0, bookmarks: 0, hook: 'ai_news' },
+  { date: '06.02', topic: 'AI Context Article', views: 247, likes: 8, comments: 3, bookmarks: 9, hook: 'personal' },
+  { date: '07.02', topic: '$50k Jira/Asana', views: 315, likes: 3, comments: 0, bookmarks: 0, hook: 'cost' },
+  { date: '07.02', topic: '16 AI agents $20k', views: 346, likes: 10, comments: 4, bookmarks: 1, hook: 'cost' },
+  { date: '08.02', topic: 'Save = procrastination', views: 192, likes: 4, comments: 5, bookmarks: 1, hook: 'relatable' },
+  { date: '08.02', topic: 'Future marketing', views: 171, likes: 3, comments: 0, bookmarks: 1, hook: 'generic' },
+  { date: '08.02', topic: 'COO is markdown', views: 861, likes: 6, comments: 1, bookmarks: 5, hook: 'reaction' },
+  { date: '09.02', topic: 'Agencies vs AI', views: 445, likes: 3, comments: 3, bookmarks: 5, hook: 'contrarian' },
+  { date: '09.02', topic: 'AI skip tasks', views: 126, likes: 4, comments: 1, bookmarks: 0, hook: 'personal' },
+  { date: '09.02', topic: 'Figma 15 comments', views: 141, likes: 1, comments: 0, bookmarks: 0, hook: 'generic' },
+  { date: '10.02', topic: 'AI co-founder', views: 148, likes: 1, comments: 0, bookmarks: 0, hook: 'personal' },
+  { date: '10.02', topic: 'AI monitors tools', views: 104, likes: 1, comments: 1, bookmarks: 0, hook: 'generic' },
+  { date: '10.02', topic: '26 posts analyzed', views: 105, likes: 1, comments: 0, bookmarks: 0, hook: 'generic' },
+  { date: '10.02', topic: '9 AI things', views: 104, likes: 1, comments: 0, bookmarks: 0, hook: 'generic' },
+  { date: '10.02', topic: '$250/mo employee', views: 280, likes: 7, comments: 3, bookmarks: 1, hook: 'cost' },
+  { date: '10.02', topic: 'Mapped AI OS', views: 214, likes: 8, comments: 0, bookmarks: 0, hook: 'personal' },
+  { date: '11.02', topic: 'AI lies to you', views: 180, likes: 3, comments: 2, bookmarks: 1, hook: 'contrarian' },
+  { date: '11.02', topic: 'AI war growth', views: 136, likes: 6, comments: 0, bookmarks: 0, hook: 'ai_news' },
+  { date: '11.02', topic: 'Gym bros', views: 81, likes: 3, comments: 1, bookmarks: 0, hook: 'crossover' },
+  { date: '11.02', topic: 'Free vs Opus gap', views: 72, likes: 1, comments: 0, bookmarks: 0, hook: 'generic' },
+  { date: '11.02', topic: 'Meta stats 26', views: 54, likes: 1, comments: 0, bookmarks: 0, hook: 'generic' },
+  { date: '12.02', topic: 'Assume technical', views: 73, likes: 5, comments: 0, bookmarks: 0, hook: 'identity' },
+  { date: '12.02', topic: '5000 words bro', views: 138, likes: 4, comments: 1, bookmarks: 0, hook: 'contrarian' },
+  { date: '12.02', topic: 'First SaaS at 20', views: 103, likes: 3, comments: 0, bookmarks: 0, hook: 'personal' },
+  { date: '12.02', topic: 'Anthropic report', views: 164, likes: 5, comments: 7, bookmarks: 1, hook: 'ai_news' },
+  { date: '12.02', topic: '15 sec videos', views: 53, likes: 2, comments: 0, bookmarks: 0, hook: 'generic' },
+  { date: '12.02', topic: '100 trades loss', views: 32, likes: 0, comments: 0, bookmarks: 0, hook: 'generic' },
+  { date: '12.02', topic: 'AI personal life', views: 46, likes: 2, comments: 0, bookmarks: 0, hook: 'generic' },
+];
+
+// ====== 1. VIEWS TIMELINE ======
+const viewsCtx = document.getElementById('viewsChart').getContext('2d');
+new Chart(viewsCtx, {
+  type: 'bar',
+  data: {
+    labels: posts.map(p => p.topic.length > 22 ? p.topic.slice(0,22)+'...' : p.topic),
+    datasets: [{
+      data: posts.map(p => p.views),
+      backgroundColor: posts.map(p => {
+        if (p.hook === 'cost') return 'rgba(74,222,128,0.7)';
+        if (p.hook === 'reaction') return 'rgba(74,222,128,0.9)';
+        if (p.hook === 'personal') return 'rgba(250,204,21,0.6)';
+        if (p.hook === 'contrarian') return 'rgba(88,166,255,0.6)';
+        if (p.hook === 'big_num') return 'rgba(210,168,255,0.6)';
+        return 'rgba(148,163,184,0.25)';
+      }),
+      borderRadius: 4,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#161b22',
+        borderColor: '#1e293b',
+        borderWidth: 1,
+        titleColor: '#fff',
+        bodyColor: '#9ca3af',
+        padding: 12,
+        displayColors: false,
+        callbacks: {
+          title: (items) => posts[items[0].dataIndex].topic,
+          label: (item) => {
+            const p = posts[item.dataIndex];
+            return `${p.views} views  |  ${p.likes}L ${p.comments}C ${p.bookmarks}B  |  ${p.hook}`;
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        ticks: { maxRotation: 45, font: { size: 9 } },
+        grid: { display: false }
+      },
+      y: {
+        beginAtZero: true,
+        grid: { color: 'rgba(30,41,59,0.3)' },
+        ticks: { callback: v => v + 'v' }
+      }
+    }
+  }
+});
+
+// ====== 2. HOOK PERFORMANCE ======
+const hookTypes = {
+  'Cost Reveal ($)': { hooks: ['cost'], color: '#4ade80' },
+  'Reaction Hook': { hooks: ['reaction'], color: '#4ade80' },
+  'Personal Reveal': { hooks: ['personal'], color: '#facc15' },
+  'Bold/Contrarian': { hooks: ['contrarian'], color: '#58a6ff' },
+  'Big Number': { hooks: ['big_num'], color: '#d2a8ff' },
+  'Relatable Pain': { hooks: ['relatable'], color: '#f97316' },
+  'AI News + Opinion': { hooks: ['ai_news'], color: '#94a3b8' },
+  'Crossover': { hooks: ['crossover', 'identity'], color: '#94a3b8' },
+  'Generic (KILL)': { hooks: ['generic'], color: '#ef4444' },
+};
+
+const hookLabels = [];
+const hookAvgs = [];
+const hookColors = [];
+
+for (const [label, cfg] of Object.entries(hookTypes)) {
+  const matched = posts.filter(p => cfg.hooks.includes(p.hook));
+  if (matched.length === 0) continue;
+  const avg = Math.round(matched.reduce((s,p) => s + p.views, 0) / matched.length);
+  hookLabels.push(label);
+  hookAvgs.push(avg);
+  hookColors.push(cfg.color);
+}
+
+const hookCtx = document.getElementById('hookChart').getContext('2d');
+new Chart(hookCtx, {
+  type: 'bar',
+  data: {
+    labels: hookLabels,
+    datasets: [{
+      data: hookAvgs,
+      backgroundColor: hookColors.map(c => c + 'cc'),
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#161b22',
+        borderColor: '#1e293b',
+        borderWidth: 1,
+        callbacks: {
+          label: (item) => item.raw + ' avg views'
+        }
+      }
+    },
+    scales: {
+      x: {
+        beginAtZero: true,
+        grid: { color: 'rgba(30,41,59,0.3)' },
+        ticks: { callback: v => v + 'v' }
+      },
+      y: {
+        grid: { display: false },
+        ticks: { font: { size: 11 } }
+      }
+    }
+  }
+});
+
+// ====== 3. FORMAT PERFORMANCE ======
+const formatCtx = document.getElementById('formatChart').getContext('2d');
+new Chart(formatCtx, {
+  type: 'bar',
+  data: {
+    labels: ['Singles\n(avg)', 'Thread Hooks\n(avg)', 'Thread Body\n(avg)', 'Articles\n(avg)'],
+    datasets: [{
+      data: [185, 653, 71, 247],
+      backgroundColor: ['rgba(250,204,21,0.6)', 'rgba(74,222,128,0.7)', 'rgba(239,68,68,0.4)', 'rgba(88,166,255,0.6)'],
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#161b22',
+        borderColor: '#1e293b',
+        borderWidth: 1,
+        callbacks: {
+          label: (item) => {
+            const notes = ['predictable 135-315 range', 'high ceiling, variable', '88% drop from hook', 'highest bookmark rate 3.6%'];
+            return item.raw + ' avg views - ' + notes[item.dataIndex];
+          }
+        }
+      }
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: {
+        beginAtZero: true,
+        grid: { color: 'rgba(30,41,59,0.3)' },
+        ticks: { callback: v => v + 'v' }
+      }
+    }
+  }
+});
+
+// ====== 4. PILLAR CHART ======
+const pillarCtx = document.getElementById('pillarChart').getContext('2d');
+new Chart(pillarCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['AI / Building', 'Build in Public', 'Behind the Scenes', 'Vulnerability', 'Fun / Culture'],
+    datasets: [{
+      data: [55, 18, 12, 8, 7],
+      backgroundColor: [
+        'rgba(74,222,128,0.7)',
+        'rgba(88,166,255,0.6)',
+        'rgba(250,204,21,0.5)',
+        'rgba(210,168,255,0.5)',
+        'rgba(148,163,184,0.3)',
+      ],
+      borderWidth: 0,
+      spacing: 3,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: {
+          padding: 12,
+          usePointStyle: true,
+          pointStyleWidth: 8,
+          font: { size: 11, family: "'JetBrains Mono', monospace" },
+          color: '#6b7280',
+        }
+      },
+      tooltip: {
+        backgroundColor: '#161b22',
+        borderColor: '#1e293b',
+        borderWidth: 1,
+        callbacks: {
+          label: (item) => item.label + ': ' + item.raw + '%'
+        }
+      }
+    }
+  }
+});
+</script>
+
+</body>
+</html>
